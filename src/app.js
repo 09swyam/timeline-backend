@@ -17,7 +17,8 @@ const app = express();
 app.use(
   cors({
     origin: [
-      "http://localhost:5173"
+      "http://localhost:5173",
+      "https://timeline-frontend-d39sku0h3-09swyams-projects.vercel.app"
     ],
     credentials: true,
   }),
