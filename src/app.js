@@ -1,0 +1,51 @@
+const express = require("express");
+const cookieParser = require("cookie-parser");
+const dotenv = require("dotenv");
+const cors = require("cors");
+const connectDB = require("./config/connectDB");
+const authRouter = require("./routes/auth");
+const profileRouter = require("./routes/profile");
+const karigarRouter = require("./routes/karigar");
+const orderRouter = require("./routes/order");
+const dashboardRouter = require("./routes/dashboard");
+const inventoryRouter = require("./routes/inventory");
+
+dotenv.config();
+
+const app = express();
+
+app.use(
+  cors({
+    origin: [
+      "http://localhost:5173"
+    ],
+    credentials: true,
+  }),
+);
+
+app.use(express.json());
+
+app.use(cookieParser());
+
+app.use('/', authRouter);
+
+app.use('/', profileRouter);
+
+app.use('/', karigarRouter);
+
+app.use('/', orderRouter);
+
+app.use('/', dashboardRouter);
+
+app.use('/', inventoryRouter);
+
+connectDB()
+.then(() => {
+    console.log("Connected to the database successfully");
+    app.listen(process.env.PORT, () => {
+        console.log(`Server is running on port ${process.env.PORT}`);
+    });
+})
+.catch((err) => {
+    console.log("Error connecting to database", err.message);
+})
