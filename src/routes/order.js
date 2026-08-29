@@ -6,6 +6,96 @@ const userAuth = require("../middlewares/userAuth");
 
 const orderRouter = express.Router();
 
+// orderRouter.post("/order/offline", userAuth, async (req, res) => {
+//   try {
+//     const {
+//       customer,
+//       product,
+//       assignedKarigar,
+//       totalAmount,
+//       advanceReceived,
+//       expectedDeliveryDate,
+//       additionalNotes,
+//     } = req.body;
+
+//     if (!customer || !product) {
+//       throw new Error("Customer and product details are required.");
+//     }
+
+//     if (!customer.name || !customer.phone || !customer.deliveryAddress) {
+//       throw new Error("Customer details are incomplete.");
+//     }
+
+//     if (!product.productName) {
+//       throw new Error("Product name is required.");
+//     }
+
+//     // if (totalAmount === undefined || totalAmount <= 0) {
+//     //   throw new Error("Total amount must be greater than 0.");
+//     // }
+
+//     if (advanceReceived !== undefined && advanceReceived < 0) {
+//       throw new Error("Advance amount cannot be negative.");
+//     }
+
+//     if (
+//       advanceReceived !== undefined &&
+//       advanceReceived > totalAmount
+//     ) {
+//       throw new Error(
+//         "Advance amount cannot be greater than total amount."
+//       );
+//     }
+
+//     if (assignedKarigar) {
+//       const karigar = await Karigar.findOne({
+//         karigarId: assignedKarigar,
+//         isActive: true,
+//       });
+
+//       if (!karigar) {
+//         throw new Error("Assigned karigar not found.");
+//       }
+//     }
+
+//     const orderId = `ORD${Date.now()}`;
+
+//     const timeline = defaultTimeline.map((stage) => ({
+//       ...stage,
+//       status: "Pending",
+//       startDate: null,
+//       completedDate: null,
+//       remarks: "",
+//     }));
+
+//     const order = new Order({
+//       orderId,
+//       orderSource: "Offline",
+//       customer,
+//       product,
+//       assignedKarigar,
+//       totalAmount,
+//       advanceReceived,
+//       expectedDeliveryDate,
+//       additionalNotes,
+//       timeline,
+//     });
+
+//     await order.save();
+
+//     res.status(201).send({
+//       success: true,
+//       message: "Offline order created successfully.",
+//       order,
+//     });
+//   } catch (err) {
+//     res.status(400).send({
+//       success: false,
+//       message: err.message,
+//     });
+//   }
+// });
+
 orderRouter.post("/order/offline", userAuth, async (req, res) => {
   try {
     const {
@@ -14,8 +104,12 @@ orderRouter.post("/order/offline", userAuth, async (req, res) => {
       assignedKarigar,
       totalAmount,
       advanceReceived,
+      paymentStatus,
       expectedDeliveryDate,
+      actualDeliveryDate,
       additionalNotes,
+      invoice,
+      misslaneous
     } = req.body;
 
     if (!customer || !product) {
@@ -30,21 +124,12 @@ orderRouter.post("/order/offline", userAuth, async (req, res) => {
       throw new Error("Product name is required.");
     }
 
-    if (totalAmount === undefined || totalAmount <= 0) {
-      throw new Error("Total amount must be greater than 0.");
-    }
-
     if (advanceReceived !== undefined && advanceReceived < 0) {
       throw new Error("Advance amount cannot be negative.");
     }
 
-    if (
-      advanceReceived !== undefined &&
-      advanceReceived > totalAmount
-    ) {
-      throw new Error(
-        "Advance amount cannot be greater than total amount."
-      );
+    if (advanceReceived !== undefined && advanceReceived > totalAmount) {
+      throw new Error("Advance amount cannot be greater than total amount.");
     }
 
     if (assignedKarigar) {
@@ -76,9 +161,13 @@ orderRouter.post("/order/offline", userAuth, async (req, res) => {
       assignedKarigar,
       totalAmount,
       advanceReceived,
+      paymentStatus,
       expectedDeliveryDate,
+      actualDeliveryDate,
       additionalNotes,
+      invoice, // 👈 ye missing tha
       timeline,
+      misslaneous
     });
 
     await order.save();
@@ -111,6 +200,10 @@ orderRouter.patch("/order/:orderId", userAuth, async (req, res) => {
       "actualDeliveryDate",
       "additionalNotes",
       "invoice",
+      "completed",
+      "labourCharged",
+      "challanNo",
+      "challanDate"
     ];
     const isUpdateAllowed = Object.keys(data).every((field) =>
       allowedUpdates.includes(field)
@@ -344,6 +437,34 @@ orderRouter.get("/order/:orderId", userAuth, async (req, res) => {
     res.status(404).send({
       success: false,
       message: err.message,
+    });
+  }
+});
+
+orderRouter.delete("/order/:orderId", userAuth, async (req, res) => {
+  try {
+    const { orderId } = req.params;
+
+    const order = await Order.findOneAndDelete({ orderId });
+
+    if (!order) {
+      return res.status(404).send({
+        success: false,
+        message: "Order not found.",
+      });
+    }
+
+    res.status(200).send({
+      success: true,
+      message: "Order deleted successfully.",
+    });
+
+  } catch (err) {
+    console.error("Delete order error:", err);
+
+    res.status(500).send({
+      success: false,
+      message: "Failed to delete order.",
     });
   }
 });

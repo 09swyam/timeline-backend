@@ -81,6 +81,14 @@ const invoiceSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    goldWeight10K: {
+      type: Number,
+      default: 0,
+    },
+    goldWeight9K: {
+      type: Number,
+      default: 0,
+    },
     labGrownDiamondWeight: {
       type: Number,
       default: 0,
@@ -144,7 +152,26 @@ const invoiceSchema = new mongoose.Schema(
     grossWeight: {
       type: Number,
       default: 0,
-    }
+    },
+    billRate: {
+      type: Number,
+      default: 0,
+    },
+    billAfterTaxRate: {
+      type: Number,
+      default: 0,
+    },
+    labourRate: {
+      type: Number,
+      default: 0,
+    },
+    netGoldWt: {
+      type: Number,
+      default: 0,
+    },
+    element: {
+      type: String,
+    },
   },
   {
     _id: false,
@@ -184,7 +211,6 @@ const orderSchema = new mongoose.Schema(
 
       phone: {
         type: String,
-        required: true,
         trim: true,
       },
 
@@ -225,12 +251,63 @@ const orderSchema = new mongoose.Schema(
 
       goldType: {
         type: String,
-        enum: ["14K", "18K"],
+        enum: ["14K", "18K", "9K", "10K", ""],
       },
 
       diamondType: {
         type: String,
-        enum: ["Natural", "Lab"],
+        enum: ["Natural", "Lab", ""],
+      },
+
+      goldColour: {
+        type: String,
+        enum: ["Yellow", "White", "RoseGold", ""],
+      },
+
+      gemStoneType: {
+        type: String,
+        enum: ["Lab", "Natural", ""],
+      },
+
+      description: {
+        type: String,
+        enum: [
+          // Diamond
+          "CUT & POLISHED DIAMOND",
+          "CUT & POLISHED LAB GROWN DIAMOND",
+          "ROUGH DIAMOND (UNWORKED OR SIMPLY SAWN INDUSTRIAL DIAMOND)",
+          "NON INDUSTRIAL ROUGH DIAMOND",
+          "LAB GROWN ROUGH DIAMOND",
+
+          // Silver
+          "JEWELLERY WITH FILIGREE WORK",
+          "PLAIN SILVER JEWELLERY",
+          "SILVER JEWELLERY STUDDED WITH PEARL",
+          "SILVER JEWELLERY STUDDED WITH NATURAL DIAMOND",
+          "SILVER JEWELLERY STUDDED WITH LAB GROWN DIAMOND",
+          "SILVER JEWELLERY PARTS",
+
+          // Gold
+          "PLAIN GOLD JEWELLERY",
+          "GOLD JEWELLERY STUDDED WITH NATURAL DIAMOND",
+          "GOLD JEWELLERY STUDDED WITH PEARLS",
+          "GOLD JEWELLERY STUDDED WITH LAB GROWN DIAMOND",
+          "GOLD JEWELLERY STUDDED WITH PRECIOUS AND SEMI PRECIOUS STONES",
+          "OTHERS",
+
+          // Platinum
+          "PLATINUM JEWELLERY PLAIN",
+          "PLATINUM JEWELLERY STUDDED WITH PEARLS",
+          "PLATINUM JEWELLERY STUDDED WITH NATURAL DIAMOND",
+          "PLATINUM JEWELLERY STUDDED WITH LAB GROWN DIAMOND",
+          "PARTS",
+          "TANZANITE",
+          "RUBY",
+          "SAPPHIRE",
+          "EMERALDS",
+          "IMITATION JEWELLERY (IMITATION PEARL OR SYN STN)",
+          "",
+        ],
       },
     },
 
@@ -242,7 +319,6 @@ const orderSchema = new mongoose.Schema(
 
     totalAmount: {
       type: Number,
-      required: true,
       min: 0,
     },
 
@@ -281,6 +357,36 @@ const orderSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: "",
+    },
+
+    completed: {
+      type: Boolean,
+      default: false,
+    },
+
+    labourBill: {
+      type: String,
+    },
+
+    labourStatus: {
+      type: String,
+    },
+
+    misslaneous: {
+      type: Boolean,
+      default: false,
+    },
+
+    labourCharged: {
+      type: Number,
+    },
+    challanNo: {
+      type: String,
+      trim: true,
+    },
+    challanDate: {
+      type: Date,
+      default: null,
     },
   },
   {

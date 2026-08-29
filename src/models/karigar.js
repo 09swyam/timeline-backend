@@ -23,6 +23,12 @@ const karigarSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    panNumber: {
+      type: String
+    },
+    address: {
+      type: String
+    }
   },
   {
     timestamps: true,
