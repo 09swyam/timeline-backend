@@ -384,10 +384,6 @@ const orderSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
-    challanDate: {
-      type: Date,
-      default: null,
-    },
   },
   {
     timestamps: true,

@@ -11,24 +11,37 @@ inventoryRouter.post("/inventory", userAuth, async (req, res) => {
   try {
     const { itemName, unit } = req.body;
 
-    // Validation
     if (!itemName || !unit) {
-      throw new Error("Item name and unit are required fields");
+      return res.status(400).send({
+        error: "Item name and unit are required fields",
+      });
     }
 
-    // Create new inventory item
-    const inventory = new Inventory(req.body);
+    const existingItem = await Inventory.findOne({
+      itemName: itemName.trim(),
+    });
 
-    // Save to database
+    if (existingItem) {
+      return res.status(400).send({
+        error: "Inventory item already exists",
+      });
+    }
+
+    const inventory = new Inventory({
+      itemName: itemName.trim(),
+      unit: unit.trim(),
+      purchaseDetails: [],
+    });
+
     await inventory.save();
 
-    res.send({
+    res.status(201).send({
       message: "Inventory item created successfully",
-      inventory: inventory,
+      inventory,
     });
   } catch (err) {
-    res.status(400).send({
-      Error: err.message,
+    res.status(500).send({
+      error: err.message,
     });
   }
 });
@@ -151,6 +164,35 @@ inventoryRouter.get(
   }
 );
 
+inventoryRouter.delete(
+  "/inventory/:inventoryId",
+  userAuth,
+  async (req, res) => {
+    try {
+      const { inventoryId } = req.params;
+
+      const inventory = await Inventory.findByIdAndDelete(
+        inventoryId
+      );
+
+      if (!inventory) {
+        throw new Error("Inventory item not found");
+      }
+
+      res.status(200).send({
+        message: "Inventory item deleted successfully",
+        inventory,
+      });
+    } catch (err) {
+      console.log(err);
+
+      res.status(400).send({
+        error: err.message,
+      });
+    }
+  }
+);
+
 
 // ==================== UPDATE INVENTORY ITEM ====================
 
@@ -174,7 +216,6 @@ inventoryRouter.patch(
       const allowedUpdates = [
         "itemName",
         "unit",
-        "quantity",
       ];
 
       // Check whether all requested fields are allowed
@@ -208,72 +249,87 @@ inventoryRouter.patch(
   }
 );
 
-inventoryRouter.patch(
-  "/inventory/:action/:inventoryId",
+
+
+inventoryRouter.post(
+  "/inventory/:inventoryId/purchase",
   userAuth,
   async (req, res) => {
     try {
-      const { action, inventoryId } = req.params;
-      const { quantity } = req.body;
+      const { inventoryId } = req.params;
+      const { date, quantity, rate } = req.body;
 
-      const allowedActions = ["Add", "Deduct"];
-
-      if (!allowedActions.includes(action)) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid Action",
-        });
+      // Validation
+      if (!quantity || Number(quantity) <= 0) {
+        throw new Error("Valid quantity is required");
       }
 
-      if (
-        quantity === undefined ||
-        typeof quantity !== "number" ||
-        quantity <= 0
-      ) {
-        return res.status(400).json({
-          success: false,
-          message: "Quantity must be a positive number",
-        });
+      if (rate === undefined || Number(rate) < 0) {
+        throw new Error("Valid rate is required");
       }
 
       const inventory = await Inventory.findById(inventoryId);
 
       if (!inventory) {
-        return res.status(404).json({
-          success: false,
-          message: "Inventory item not found",
-        });
+        throw new Error("Inventory item not found");
       }
 
-      if (action === "Add") {
-        inventory.quantity += quantity;
-      }
-
-      if (action === "Deduct") {
-        if (quantity > inventory.quantity) {
-          return res.status(400).json({
-            success: false,
-            message: "Insufficient inventory quantity",
-          });
-        }
-
-        inventory.quantity -= quantity;
-      }
-
-      const updatedInventory = await inventory.save();
-
-      return res.status(200).json({
-        success: true,
-        message: `Inventory ${action.toLowerCase()} successful`,
-        inventory: updatedInventory,
+      // Add purchase entry
+      inventory.purchaseDetails.push({
+        date: date ? new Date(date) : new Date(),
+        quantity: Number(quantity),
+        rate: Number(rate),
       });
 
-    } catch (err) {
-      console.error("Inventory update error:", err);
+      await inventory.save();
 
-      return res.status(500).json({
-        success: false,
-        message: err.message,
+      res.status(201).send({
+        message: "Purchase entry added successfully",
+        inventory,
+      });
+    } catch (err) {
+      console.log(err);
+
+      res.status(400).send({
+        error: err.message,
+      });
+    }
+  }
+);
+
+inventoryRouter.delete(
+  "/inventory/:inventoryId/purchase/:purchaseId",
+  userAuth,
+  async (req, res) => {
+    try {
+      const { inventoryId, purchaseId } = req.params;
+
+      const inventory = await Inventory.findById(inventoryId);
+
+      if (!inventory) {
+        throw new Error("Inventory item not found");
+      }
+
+      const purchase = inventory.purchaseDetails.id(purchaseId);
+
+      if (!purchase) {
+        throw new Error("Purchase entry not found");
+      }
+
+      // Delete purchase entry
+      purchase.deleteOne();
+
+      await inventory.save();
+
+      res.status(200).send({
+        message: "Purchase entry deleted successfully",
+        inventory,
+      });
+    } catch (err) {
+      console.log(err);
+
+      res.status(400).send({
+        error: err.message,
       });
     }
   }
