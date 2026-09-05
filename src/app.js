@@ -9,6 +9,7 @@ const karigarRouter = require("./routes/karigar");
 const orderRouter = require("./routes/order");
 const dashboardRouter = require("./routes/dashboard");
 const inventoryRouter = require("./routes/inventory");
+const chitthiRouter = require("./routes/chitthi");
 
 dotenv.config();
 
@@ -39,6 +40,8 @@ app.use('/', orderRouter);
 app.use('/', dashboardRouter);
 
 app.use('/', inventoryRouter);
+
+app.use('/', chitthiRouter);
 
 connectDB()
 .then(() => {

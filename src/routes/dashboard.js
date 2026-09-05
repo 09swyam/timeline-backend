@@ -7,18 +7,23 @@ const dashboardRouter = express.Router();
 dashboardRouter.get("/dashboard", userAuth, async (req, res) => {
   try {
     const totalOrders = await Order.countDocuments();
+
     const offlineOrders = await Order.countDocuments({
       orderSource: "Offline",
     });
+
     const shopifyOrders = await Order.countDocuments({
       orderSource: "Shopify",
     });
+
     const pendingPayments = await Order.countDocuments({
       paymentStatus: "Pending",
     });
+
     const completedPayments = await Order.countDocuments({
-      paymentStatus: "Paid", // Agar schema me "Completed" hai to ise "Completed" kar dena
+      paymentStatus: "Paid",
     });
+
     const revenue = await Order.aggregate([
       {
         $group: {
@@ -29,6 +34,7 @@ dashboardRouter.get("/dashboard", userAuth, async (req, res) => {
         },
       },
     ]);
+
     const advance = await Order.aggregate([
       {
         $group: {
@@ -39,25 +45,18 @@ dashboardRouter.get("/dashboard", userAuth, async (req, res) => {
         },
       },
     ]);
-    // Current Month Filter (Only for Recent Orders)
-    const now = new Date();
-    const startOfMonth = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      1
-    );
-    const endOfMonth = new Date(
-      now.getFullYear(),
-      now.getMonth() + 1,
-      1
-    );
+
+    // ---------------------------------------------------------
+    // Orders from 1st April 2026 onwards
+    // Latest orders will appear at the top
+    // ---------------------------------------------------------
+    const startDate = new Date("2026-04-01T00:00:00.000Z");
+
     const recentOrders = await Order.find({
       createdAt: {
-        $gte: startOfMonth,
-        $lt: endOfMonth,
+        $gte: startDate,
       },
-    })
-      .sort({ createdAt: -1 })
+    }).sort({ createdAt: -1 });
 
     res.status(200).json({
       success: true,
@@ -67,7 +66,9 @@ dashboardRouter.get("/dashboard", userAuth, async (req, res) => {
         shopifyOrders,
         pendingPayments,
         completedPayments,
-        totalRevenue: revenue.length ? revenue[0].totalRevenue : 0,
+        totalRevenue: revenue.length
+          ? revenue[0].totalRevenue
+          : 0,
         advanceReceived: advance.length
           ? advance[0].advanceReceived
           : 0,

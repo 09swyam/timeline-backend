@@ -178,6 +178,59 @@ const invoiceSchema = new mongoose.Schema(
   },
 );
 
+const chitthiSchema = new mongoose.Schema(
+  {
+    orderDate: {
+      type: Date,
+      default: null,
+    },
+    deliveryDate: {
+      type: Date,
+      default: null,
+    },
+    quantity: {
+      type: Number,
+      default: 1,
+    },
+    grossWeight: {
+      type: Number,
+      default: 0,
+    },
+    closure: {
+      type: String,
+      trim: true,
+    },
+    remarks: {
+      type: String,
+      trim: true,
+    },
+    naturalDiamondWeight: {
+      type: Number,
+      default: 0,
+    },
+    labGrownDiamondWeight: {
+      type: Number,
+      default: 0,
+    },
+    preciousStoneWeight: {
+      type: Number,
+      default: 0,
+    },
+    semiPreciousStoneWeight: {
+      type: Number,
+      default: 0,
+    },
+    gemStoneWeight: {
+      type: Number,
+      default: 0,
+    },
+    pearlWeight: {
+      type: Number,
+      default: 0,
+    },  
+  }
+)
+
 const orderSchema = new mongoose.Schema(
   {
     orderId: {
@@ -305,6 +358,8 @@ const orderSchema = new mongoose.Schema(
           "RUBY",
           "SAPPHIRE",
           "EMERALDS",
+          "SEMI PRECIOUS STONES",
+          "LABOUR",
           "IMITATION JEWELLERY (IMITATION PEARL OR SYN STN)",
           "",
         ],
@@ -383,6 +438,9 @@ const orderSchema = new mongoose.Schema(
     challanNo: {
       type: String,
       trim: true,
+    },
+    chitthi: {
+      type: chitthiSchema,
     },
   },
   {
