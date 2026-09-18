@@ -251,6 +251,7 @@ orderRouter.patch("/order/:orderId", userAuth, async (req, res) => {
       order,
     });
   } catch (err) {
+    console.error(err.stack); 
     res.status(400).send({
       success: false,
       message: err.message,
@@ -465,6 +466,244 @@ orderRouter.delete("/order/:orderId", userAuth, async (req, res) => {
     res.status(500).send({
       success: false,
       message: "Failed to delete order.",
+    });
+  }
+});
+
+orderRouter.get("/customer/search", userAuth, async (req, res) => {
+  try {
+    const { phone } = req.query;
+
+    if (!phone) {
+      throw new Error("Phone number is required.");
+    }
+
+    // Order collection me hi phone match wala latest order dhoondo
+    const order = await Order.findOne({ "customer.phone": phone.trim() }).sort({
+      createdAt: -1,
+    });
+
+    if (!order) {
+      return res.status(200).send({
+        success: true,
+        found: false,
+        customer: null,
+      });
+    }
+
+    res.status(200).send({
+      success: true,
+      found: true,
+      customer: order.customer,   // 👈 order ke andar wala customer object bhejo
+    });
+  } catch (err) {
+    res.status(400).send({
+      success: false,
+      message: err.message,
+    });
+  }
+});
+
+orderRouter.get("/customer/stats/state-wise", userAuth, async (req, res) => {
+  try {
+    const stats = await Order.aggregate([
+      {
+        $addFields: {
+          resolvedState: {
+            $ifNull: [
+              { $trim: { input: { $ifNull: ["$customer.state", ""] } } },
+              {
+                $ifNull: [
+                  {
+                    $trim: {
+                      input: {
+                        $ifNull: [
+                          { $arrayElemAt: ["$invoice.customerState", 0] },
+                          "",
+                        ],
+                      },
+                    },
+                  },
+                  "Unknown",
+                ],
+              },
+            ],
+          },
+          dedupeKey: {
+            $cond: [
+              {
+                $and: [
+                  { $ne: ["$customer.phone", null] },
+                  { $ne: ["$customer.phone", ""] },
+                  { $ne: ["$customer.phone", "0"] },       // 👈 add this
+                  { $ne: [{ $trim: { input: { $ifNull: ["$customer.phone", ""] } } }, "0"] }, // 👈 whitespace safe
+                ],
+              },
+              "$customer.phone",
+              { $concat: ["no-phone-", "$orderId"] },
+            ],
+          },
+        },
+      },
+      {
+        $addFields: {
+          resolvedState: {
+            $cond: [
+              { $eq: ["$resolvedState", ""] },
+              "Unknown",
+              "$resolvedState",
+            ],
+          },
+        },
+      },
+      { $sort: { createdAt: -1 } },
+      {
+        $group: {
+          _id: "$dedupeKey",
+          state: { $first: "$resolvedState" },
+          totalOrders: { $sum: 1 },
+        },
+      },
+      {
+        $group: {
+          _id: "$state",
+          totalCustomers: { $sum: 1 },
+          totalOrders: { $sum: "$totalOrders" },
+        },
+      },
+      { $sort: { totalCustomers: -1 } },
+      {
+        $project: {
+          _id: 0,
+          state: "$_id",
+          totalCustomers: 1,
+          totalOrders: 1,
+        },
+      },
+    ]);
+
+    res.status(200).send({
+      success: true,
+      stats,
+    });
+  } catch (err) {
+    res.status(400).send({
+      success: false,
+      message: err.message,
+    });
+  }
+});
+
+orderRouter.get("/customer/unique", userAuth, async (req, res) => {
+  try {
+    const { search = "" } = req.query;
+
+    const pipeline = [
+      {
+        $addFields: {
+          resolvedState: {
+            $ifNull: [
+              { $trim: { input: { $ifNull: ["$customer.state", ""] } } },
+              {
+                $ifNull: [
+                  {
+                    $trim: {
+                      input: {
+                        $ifNull: [
+                          { $arrayElemAt: ["$invoice.customerState", 0] },
+                          "",
+                        ],
+                      },
+                    },
+                  },
+                  "Unknown",
+                ],
+              },
+            ],
+          },
+          cleanPhone: {
+            $trim: { input: { $ifNull: ["$customer.phone", ""] } },
+          },
+        },
+      },
+      {
+        $addFields: {
+          resolvedState: {
+            $cond: [
+              { $eq: ["$resolvedState", ""] },
+              "Unknown",
+              "$resolvedState",
+            ],
+          },
+          dedupeKey: {
+            $cond: [
+              {
+                $and: [
+                  { $ne: ["$cleanPhone", ""] },
+                  { $ne: ["$cleanPhone", "0"] },
+                ],
+              },
+              "$cleanPhone",
+              { $concat: ["no-phone-", "$orderId"] },
+            ],
+          },
+        },
+      },
+      { $sort: { createdAt: -1 } },
+      {
+        $group: {
+          _id: "$dedupeKey",
+          name: { $first: "$customer.name" },
+          phone: { $first: "$cleanPhone" },
+          state: { $first: "$resolvedState" },
+          deliveryAddress: { $first: "$customer.deliveryAddress" },
+          totalOrders: { $sum: 1 },
+          orderIds: { $push: "$orderId" },
+          lastOrderDate: { $first: "$createdAt" },
+        },
+      },
+    ];
+
+    // Search filter (naam ya phone se) — group hone ke baad lagana zaroori hai
+    if (search) {
+      pipeline.push({
+        $match: {
+          $or: [
+            { name: { $regex: search, $options: "i" } },
+            { phone: { $regex: search, $options: "i" } },
+          ],
+        },
+      });
+    }
+
+    pipeline.push(
+      { $sort: { totalOrders: -1, lastOrderDate: -1 } },
+      {
+        $project: {
+          _id: 0,
+          name: 1,
+          phone: 1,
+          state: 1,
+          deliveryAddress: 1,
+          totalOrders: 1,
+          orderIds: 1,
+          lastOrderDate: 1,
+        },
+      },
+    );
+
+    const customers = await Order.aggregate(pipeline);
+
+    res.status(200).send({
+      success: true,
+      totalUniqueCustomers: customers.length,
+      totalOrders: customers.reduce((sum, c) => sum + c.totalOrders, 0),
+      customers,
+    });
+  } catch (err) {
+    res.status(400).send({
+      success: false,
+      message: err.message,
     });
   }
 });

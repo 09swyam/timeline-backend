@@ -178,58 +178,56 @@ const invoiceSchema = new mongoose.Schema(
   },
 );
 
-const chitthiSchema = new mongoose.Schema(
-  {
-    orderDate: {
-      type: Date,
-      default: null,
-    },
-    deliveryDate: {
-      type: Date,
-      default: null,
-    },
-    quantity: {
-      type: Number,
-      default: 1,
-    },
-    grossWeight: {
-      type: Number,
-      default: 0,
-    },
-    closure: {
-      type: String,
-      trim: true,
-    },
-    remarks: {
-      type: String,
-      trim: true,
-    },
-    naturalDiamondWeight: {
-      type: Number,
-      default: 0,
-    },
-    labGrownDiamondWeight: {
-      type: Number,
-      default: 0,
-    },
-    preciousStoneWeight: {
-      type: Number,
-      default: 0,
-    },
-    semiPreciousStoneWeight: {
-      type: Number,
-      default: 0,
-    },
-    gemStoneWeight: {
-      type: Number,
-      default: 0,
-    },
-    pearlWeight: {
-      type: Number,
-      default: 0,
-    },  
-  }
-)
+const chitthiSchema = new mongoose.Schema({
+  orderDate: {
+    type: Date,
+    default: null,
+  },
+  deliveryDate: {
+    type: Date,
+    default: null,
+  },
+  quantity: {
+    type: Number,
+    default: 1,
+  },
+  grossWeight: {
+    type: Number,
+    default: 0,
+  },
+  closure: {
+    type: String,
+    trim: true,
+  },
+  remarks: {
+    type: String,
+    trim: true,
+  },
+  naturalDiamondWeight: {
+    type: Number,
+    default: 0,
+  },
+  labGrownDiamondWeight: {
+    type: Number,
+    default: 0,
+  },
+  preciousStoneWeight: {
+    type: Number,
+    default: 0,
+  },
+  semiPreciousStoneWeight: {
+    type: Number,
+    default: 0,
+  },
+  gemStoneWeight: {
+    type: Number,
+    default: 0,
+  },
+  pearlWeight: {
+    type: Number,
+    default: 0,
+  },
+});
 
 const orderSchema = new mongoose.Schema(
   {
@@ -265,6 +263,7 @@ const orderSchema = new mongoose.Schema(
       phone: {
         type: String,
         trim: true,
+        required: true,
       },
 
       alternatePhone: {
@@ -281,6 +280,11 @@ const orderSchema = new mongoose.Schema(
       deliveryAddress: {
         type: String,
         required: true,
+        trim: true,
+      },
+
+      state: {
+        type: String,
         trim: true,
       },
     },
@@ -399,6 +403,21 @@ const orderSchema = new mongoose.Schema(
       default: null,
     },
 
+    dueDate: {
+      type: Date,
+      default: function () {
+        const due = new Date();
+        due.setDate(due.getDate() + 13);
+        return due;
+      },
+    },
+
+    remindersSent: {
+      sevenDay: { type: Boolean, default: false },
+      threeDay: { type: Boolean, default: false },
+      dueDay: { type: Boolean, default: false },
+    },
+
     timeline: {
       type: [stageSchema],
       default: [],
@@ -447,6 +466,17 @@ const orderSchema = new mongoose.Schema(
     timestamps: true,
   },
 );
+
+orderSchema.index({ "customer.phone": 1 });
+
+// orderSchema.pre("save", function (next) {
+//   if (this.isNew && !this.dueDate) {
+//     const due = new Date();
+//     due.setDate(due.getDate() + 13);
+//     this.dueDate = due;
+//   }
+//   next();
+// });
 
 const Order = mongoose.model("Order", orderSchema);
 

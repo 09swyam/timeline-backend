@@ -1,3 +1,4 @@
+require("./cron/reminderCron");
 const express = require("express");
 const cookieParser = require("cookie-parser");
 const dotenv = require("dotenv");
@@ -10,6 +11,7 @@ const orderRouter = require("./routes/order");
 const dashboardRouter = require("./routes/dashboard");
 const inventoryRouter = require("./routes/inventory");
 const chitthiRouter = require("./routes/chitthi");
+const notificationRouter = require("./routes/notification");
 
 dotenv.config();
 
@@ -42,6 +44,8 @@ app.use('/', dashboardRouter);
 app.use('/', inventoryRouter);
 
 app.use('/', chitthiRouter);
+
+app.use('/', notificationRouter);
 
 connectDB()
 .then(() => {
