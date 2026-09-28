@@ -708,4 +708,33 @@ orderRouter.get("/customer/unique", userAuth, async (req, res) => {
   }
 });
 
+// Get last used invoice number (max across all orders) + suggest next one
+orderRouter.get("/invoice/last-number", userAuth, async (req, res) => {
+  try {
+    const result = await Order.aggregate([
+      { $unwind: "$invoice" },
+      { $match: { "invoice.invoiceNumber": { $ne: null } } },
+      {
+        $group: {
+          _id: null,
+          maxInvoiceNumber: { $max: "$invoice.invoiceNumber" },
+        },
+      },
+    ]);
+
+    const maxInvoiceNumber = result[0]?.maxInvoiceNumber || 0;
+
+    res.status(200).send({
+      success: true,
+      lastInvoiceNumber: maxInvoiceNumber,
+      nextInvoiceNumber: maxInvoiceNumber + 1,
+    });
+  } catch (err) {
+    res.status(400).send({
+      success: false,
+      message: err.message,
+    });
+  }
+});
+
 module.exports = orderRouter;
