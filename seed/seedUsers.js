@@ -11,22 +11,16 @@ const seedUsers = async () => {
 
     const userCount = await User.countDocuments();
 
-    if (userCount > 0) {
-      console.log("Users already exist");
-      process.exit(0);
-    }
+    // if (userCount > 0) {
+    //   console.log("Users already exist");
+    //   process.exit(0);
+    // }
 
     const users = [
       {
-        name: "Sakshi",
-        userId: "ADMIN001",
-        password: await bcrypt.hash("Admin@123", 10),
-        role: "Admin",
-      },
-      {
-        name: "Swyam",
-        userId: "EMP001",
-        password: await bcrypt.hash("Employee@123", 10),
+        name: "Kopal",
+        userId: "Kopal",
+        password: await bcrypt.hash("Kopal@123", 10),
         role: "Employee",
       },
     ];

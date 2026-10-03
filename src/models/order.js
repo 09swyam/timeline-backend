@@ -335,6 +335,7 @@ const orderSchema = new mongoose.Schema(
           "ROUGH DIAMOND (UNWORKED OR SIMPLY SAWN INDUSTRIAL DIAMOND)",
           "NON INDUSTRIAL ROUGH DIAMOND",
           "LAB GROWN ROUGH DIAMOND",
+          "Synthetic Cut & Polished Stone",
 
           // Silver
           "JEWELLERY WITH FILIGREE WORK",
