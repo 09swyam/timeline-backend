@@ -328,46 +328,7 @@ const orderSchema = new mongoose.Schema(
 
       description: {
         type: String,
-        enum: [
-          // Diamond
-          "CUT & POLISHED DIAMOND",
-          "CUT & POLISHED LAB GROWN DIAMOND",
-          "ROUGH DIAMOND (UNWORKED OR SIMPLY SAWN INDUSTRIAL DIAMOND)",
-          "NON INDUSTRIAL ROUGH DIAMOND",
-          "LAB GROWN ROUGH DIAMOND",
-          "Synthetic Cut & Polished Stone",
-
-          // Silver
-          "JEWELLERY WITH FILIGREE WORK",
-          "PLAIN SILVER JEWELLERY",
-          "SILVER JEWELLERY STUDDED WITH PEARL",
-          "SILVER JEWELLERY STUDDED WITH NATURAL DIAMOND",
-          "SILVER JEWELLERY STUDDED WITH LAB GROWN DIAMOND",
-          "SILVER JEWELLERY PARTS",
-
-          // Gold
-          "PLAIN GOLD JEWELLERY",
-          "GOLD JEWELLERY STUDDED WITH NATURAL DIAMOND",
-          "GOLD JEWELLERY STUDDED WITH PEARLS",
-          "GOLD JEWELLERY STUDDED WITH LAB GROWN DIAMOND",
-          "GOLD JEWELLERY STUDDED WITH PRECIOUS AND SEMI PRECIOUS STONES",
-          "OTHERS",
-
-          // Platinum
-          "PLATINUM JEWELLERY PLAIN",
-          "PLATINUM JEWELLERY STUDDED WITH PEARLS",
-          "PLATINUM JEWELLERY STUDDED WITH NATURAL DIAMOND",
-          "PLATINUM JEWELLERY STUDDED WITH LAB GROWN DIAMOND",
-          "PARTS",
-          "TANZANITE",
-          "RUBY",
-          "SAPPHIRE",
-          "EMERALDS",
-          "SEMI PRECIOUS STONES",
-          "LABOUR",
-          "IMITATION JEWELLERY (IMITATION PEARL OR SYN STN)",
-          "",
-        ],
+        trim: true,
       },
     },
 

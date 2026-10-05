@@ -12,6 +12,7 @@ const dashboardRouter = require("./routes/dashboard");
 const inventoryRouter = require("./routes/inventory");
 const chitthiRouter = require("./routes/chitthi");
 const notificationRouter = require("./routes/notification");
+const hsnRouter = require("./routes/hsn");
 
 dotenv.config();
 
@@ -46,6 +47,8 @@ app.use('/', inventoryRouter);
 app.use('/', chitthiRouter);
 
 app.use('/', notificationRouter);
+
+app.use("/", hsnRouter);
 
 connectDB()
 .then(() => {
