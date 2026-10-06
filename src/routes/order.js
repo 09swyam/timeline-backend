@@ -1,100 +1,69 @@
 const express = require("express");
 const Order = require("../models/order");
 const Karigar = require("../models/karigar");
+const Inventory = require("../models/inventory"); // adjust path/name if different
 const defaultTimeline = require("../utils/defaultTimeline");
 const userAuth = require("../middlewares/userAuth");
 
 const orderRouter = express.Router();
 
-// orderRouter.post("/order/offline", userAuth, async (req, res) => {
-//   try {
-//     const {
-//       customer,
-//       product,
-//       assignedKarigar,
-//       totalAmount,
-//       advanceReceived,
-//       expectedDeliveryDate,
-//       additionalNotes,
-//     } = req.body;
+// ---------------------------------------------------------------------------
+// READY-MADE STOCK SYNC
+// Adds / updates / removes the "SOLD" entry (negative quantity) in the
+// finished-goods inventory item chosen on the order.
+// Idempotent: the entry is identified by "[orderId]" inside its reference.
+//
+//  readyMade && completed  -> entry exists (created or quantity updated)
+//  otherwise               -> entry removed (stock given back)
+// ---------------------------------------------------------------------------
+const syncReadyMadeStock = async (order) => {
+  if (!order.stockInventoryId) return;
 
-//     if (!customer || !product) {
-//       throw new Error("Customer and product details are required.");
-//     }
+  const item = await Inventory.findById(order.stockInventoryId);
+  if (!item) throw new Error("Selected stock item not found.");
 
-//     if (!customer.name || !customer.phone || !customer.deliveryAddress) {
-//       throw new Error("Customer details are incomplete.");
-//     }
+  const tag = `[${order.orderId}]`;
+  const existing = item.purchaseDetails.find(
+    (p) => p.reference && p.reference.includes(tag),
+  );
+  const shouldDeduct = order.readyMade && order.completed;
 
-//     if (!product.productName) {
-//       throw new Error("Product name is required.");
-//     }
+  if (shouldDeduct) {
+    const inv = order.invoice?.[0] || {};
+    const qty = Number(inv.grossWeight) || 0;
+    if (qty <= 0) {
+      throw new Error("Save the invoice with gross weight before completing.");
+    }
 
-//     // if (totalAmount === undefined || totalAmount <= 0) {
-//     //   throw new Error("Total amount must be greater than 0.");
-//     // }
+    if (existing) {
+      // keep in sync if gross weight changed
+      existing.quantity = -qty;
+    } else {
+      // use current closing (average) rate so stock value reduces proportionally
+      const totalQty = item.purchaseDetails.reduce(
+        (t, p) => t + (Number(p.quantity) || 0),
+        0,
+      );
+      const totalVal = item.purchaseDetails.reduce(
+        (t, p) => t + (Number(p.quantity) || 0) * (Number(p.rate) || 0),
+        0,
+      );
+      const rate = totalQty > 0 ? totalVal / totalQty : 0;
 
-//     if (advanceReceived !== undefined && advanceReceived < 0) {
-//       throw new Error("Advance amount cannot be negative.");
-//     }
-
-//     if (
-//       advanceReceived !== undefined &&
-//       advanceReceived > totalAmount
-//     ) {
-//       throw new Error(
-//         "Advance amount cannot be greater than total amount."
-//       );
-//     }
-
-//     if (assignedKarigar) {
-//       const karigar = await Karigar.findOne({
-//         karigarId: assignedKarigar,
-//         isActive: true,
-//       });
-
-//       if (!karigar) {
-//         throw new Error("Assigned karigar not found.");
-//       }
-//     }
-
-//     const orderId = `ORD${Date.now()}`;
-
-//     const timeline = defaultTimeline.map((stage) => ({
-//       ...stage,
-//       status: "Pending",
-//       startDate: null,
-//       completedDate: null,
-//       remarks: "",
-//     }));
-
-//     const order = new Order({
-//       orderId,
-//       orderSource: "Offline",
-//       customer,
-//       product,
-//       assignedKarigar,
-//       totalAmount,
-//       advanceReceived,
-//       expectedDeliveryDate,
-//       additionalNotes,
-//       timeline,
-//     });
-
-//     await order.save();
-
-//     res.status(201).send({
-//       success: true,
-//       message: "Offline order created successfully.",
-//       order,
-//     });
-//   } catch (err) {
-//     res.status(400).send({
-//       success: false,
-//       message: err.message,
-//     });
-//   }
-// });
+      item.purchaseDetails.push({
+        reference: `SOLD Inv ${inv.invoiceNumber ?? "-"} - ${order.customer?.name} ${tag}`,
+        date: new Date(),
+        quantity: -qty,
+        rate: Number(rate.toFixed(2)),
+      });
+    }
+    await item.save();
+  } else if (existing) {
+    // order un-completed or no longer ready-made -> give the stock back
+    item.purchaseDetails = item.purchaseDetails.filter((p) => p !== existing);
+    await item.save();
+  }
+};
 
 orderRouter.post("/order/offline", userAuth, async (req, res) => {
   try {
@@ -109,7 +78,9 @@ orderRouter.post("/order/offline", userAuth, async (req, res) => {
       actualDeliveryDate,
       additionalNotes,
       invoice,
-      misslaneous
+      misslaneous,
+      readyMade,
+      stockInventoryId,
     } = req.body;
 
     if (!customer || !product) {
@@ -130,6 +101,10 @@ orderRouter.post("/order/offline", userAuth, async (req, res) => {
 
     if (advanceReceived !== undefined && advanceReceived > totalAmount) {
       throw new Error("Advance amount cannot be greater than total amount.");
+    }
+
+    if (readyMade && !stockInventoryId) {
+      throw new Error("Select the stock item for a ready-made order.");
     }
 
     if (assignedKarigar) {
@@ -165,9 +140,11 @@ orderRouter.post("/order/offline", userAuth, async (req, res) => {
       expectedDeliveryDate,
       actualDeliveryDate,
       additionalNotes,
-      invoice, // 👈 ye missing tha
+      invoice,
       timeline,
-      misslaneous
+      misslaneous,
+      readyMade: !!readyMade,
+      stockInventoryId: readyMade ? stockInventoryId : null,
     });
 
     await order.save();
@@ -203,10 +180,12 @@ orderRouter.patch("/order/:orderId", userAuth, async (req, res) => {
       "completed",
       "labourCharged",
       "challanNo",
-      "challanDate"
+      "challanDate",
+      "readyMade",
+      "stockInventoryId",
     ];
     const isUpdateAllowed = Object.keys(data).every((field) =>
-      allowedUpdates.includes(field)
+      allowedUpdates.includes(field),
     );
     if (!isUpdateAllowed) {
       throw new Error("Invalid update fields.");
@@ -225,9 +204,7 @@ orderRouter.patch("/order/:orderId", userAuth, async (req, res) => {
       }
     }
     const totalAmount =
-      data.totalAmount !== undefined
-        ? data.totalAmount
-        : order.totalAmount;
+      data.totalAmount !== undefined ? data.totalAmount : order.totalAmount;
     const advanceReceived =
       data.advanceReceived !== undefined
         ? data.advanceReceived
@@ -239,19 +216,41 @@ orderRouter.patch("/order/:orderId", userAuth, async (req, res) => {
       throw new Error("Advance amount cannot be negative.");
     }
     if (advanceReceived > totalAmount) {
-      throw new Error(
-        "Advance amount cannot be greater than total amount."
-      );
+      throw new Error("Advance amount cannot be greater than total amount.");
     }
+
+    // If the stock item is being changed / readyMade switched off, give the
+    // stock back to the OLD item first, then re-apply on the new one below.
+    const stockChanged =
+      data.stockInventoryId !== undefined &&
+      data.stockInventoryId !== order.stockInventoryId;
+    const readyMadeOff = data.readyMade === false && order.readyMade;
+    if ((stockChanged || readyMadeOff) && order.stockInventoryId) {
+      const wasCompleted = order.completed;
+      order.completed = false;
+      await syncReadyMadeStock(order); // removes entry from old item
+      order.completed = wasCompleted;
+    }
+
     Object.assign(order, data);
+
+    if (order.readyMade && !order.stockInventoryId) {
+      throw new Error("Select the stock item for a ready-made order.");
+    }
+    if (!order.readyMade) {
+      order.stockInventoryId = null;
+    }
+
+    await syncReadyMadeStock(order); // add / update / remove deduction
     await order.save();
+
     res.status(200).send({
       success: true,
       message: "Order updated successfully.",
       order,
     });
   } catch (err) {
-    console.error(err.stack); 
+    console.error(err.stack);
     res.status(400).send({
       success: false,
       message: err.message,
@@ -273,7 +272,7 @@ orderRouter.patch(
         "remarks",
       ];
       const isUpdateAllowed = Object.keys(data).every((field) =>
-        allowedUpdates.includes(field)
+        allowedUpdates.includes(field),
       );
       if (!isUpdateAllowed) {
         throw new Error("Invalid update fields.");
@@ -283,7 +282,7 @@ orderRouter.patch(
         throw new Error("Order not found.");
       }
       const stage = order.timeline.find(
-        (stage) => stage.stageCode === stageCode
+        (stage) => stage.stageCode === stageCode,
       );
       if (!stage) {
         throw new Error("Timeline stage not found.");
@@ -302,9 +301,7 @@ orderRouter.patch(
       }
       if (data.startDate && data.completedDate) {
         if (new Date(data.completedDate) < new Date(data.startDate)) {
-          throw new Error(
-            "Completed date cannot be before start date."
-          );
+          throw new Error("Completed date cannot be before start date.");
         }
       }
       Object.keys(data).forEach((key) => {
@@ -322,7 +319,7 @@ orderRouter.patch(
         message: err.message,
       });
     }
-  }
+  },
 );
 
 orderRouter.get("/order", userAuth, async (req, res) => {
@@ -398,8 +395,7 @@ orderRouter.get("/order", userAuth, async (req, res) => {
       };
     }
 
-    // timeFilter === "all"
-    // No createdAt filter applied
+    // timeFilter === "all" -> no createdAt filter applied
 
     const totalOrders = await Order.countDocuments(filter);
 
@@ -446,7 +442,7 @@ orderRouter.delete("/order/:orderId", userAuth, async (req, res) => {
   try {
     const { orderId } = req.params;
 
-    const order = await Order.findOneAndDelete({ orderId });
+    const order = await Order.findOne({ orderId });
 
     if (!order) {
       return res.status(404).send({
@@ -455,11 +451,16 @@ orderRouter.delete("/order/:orderId", userAuth, async (req, res) => {
       });
     }
 
+    // give the stock back before the order disappears
+    order.completed = false;
+    await syncReadyMadeStock(order);
+
+    await order.deleteOne();
+
     res.status(200).send({
       success: true,
       message: "Order deleted successfully.",
     });
-
   } catch (err) {
     console.error("Delete order error:", err);
 
@@ -478,7 +479,7 @@ orderRouter.get("/customer/search", userAuth, async (req, res) => {
       throw new Error("Phone number is required.");
     }
 
-    // Order collection me hi phone match wala latest order dhoondo
+    // latest order with matching phone
     const order = await Order.findOne({ "customer.phone": phone.trim() }).sort({
       createdAt: -1,
     });
@@ -494,7 +495,7 @@ orderRouter.get("/customer/search", userAuth, async (req, res) => {
     res.status(200).send({
       success: true,
       found: true,
-      customer: order.customer,   // 👈 order ke andar wala customer object bhejo
+      customer: order.customer,
     });
   } catch (err) {
     res.status(400).send({
@@ -535,8 +536,13 @@ orderRouter.get("/customer/stats/state-wise", userAuth, async (req, res) => {
                 $and: [
                   { $ne: ["$customer.phone", null] },
                   { $ne: ["$customer.phone", ""] },
-                  { $ne: ["$customer.phone", "0"] },       // 👈 add this
-                  { $ne: [{ $trim: { input: { $ifNull: ["$customer.phone", ""] } } }, "0"] }, // 👈 whitespace safe
+                  { $ne: ["$customer.phone", "0"] },
+                  {
+                    $ne: [
+                      { $trim: { input: { $ifNull: ["$customer.phone", ""] } } },
+                      "0",
+                    ],
+                  },
                 ],
               },
               "$customer.phone",
@@ -664,7 +670,7 @@ orderRouter.get("/customer/unique", userAuth, async (req, res) => {
       },
     ];
 
-    // Search filter (naam ya phone se) — group hone ke baad lagana zaroori hai
+    // Search filter (name or phone) — must come after grouping
     if (search) {
       pipeline.push({
         $match: {

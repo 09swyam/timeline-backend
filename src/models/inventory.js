@@ -9,7 +9,6 @@ const purchaseSchema = new mongoose.Schema(
     quantity: {
       type: Number,
       required: true,
-      min: 0,
     },
     rate: {
       type: Number,

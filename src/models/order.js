@@ -2,231 +2,72 @@ const mongoose = require("mongoose");
 
 const stageSchema = new mongoose.Schema(
   {
-    stageCode: {
-      type: String,
-      required: true,
-    },
-
-    stageName: {
-      type: String,
-      required: true,
-    },
-
-    estimatedDays: {
-      type: Number,
-      required: true,
-    },
-
+    stageCode: { type: String, required: true },
+    stageName: { type: String, required: true },
+    estimatedDays: { type: Number, required: true },
     status: {
       type: String,
       enum: ["Pending", "In Progress", "Completed"],
       default: "Pending",
     },
-
-    startDate: {
-      type: Date,
-      default: null,
-    },
-
-    completedDate: {
-      type: Date,
-      default: null,
-    },
-
-    remarks: {
-      type: String,
-      trim: true,
-      default: "",
-    },
+    startDate: { type: Date, default: null },
+    completedDate: { type: Date, default: null },
+    remarks: { type: String, trim: true, default: "" },
   },
-  {
-    _id: false,
-  },
+  { _id: false },
 );
 
 const invoiceSchema = new mongoose.Schema(
   {
-    invoiceNumber: {
-      type: Number,
-    },
-    modeOfTransport: {
-      type: String,
-      trim: true,
-    },
-    vechicleNumber: {
-      type: String,
-      trim: true,
-    },
-    placeOfSupply: {
-      type: String,
-      trim: true,
-    },
-    customerState: {
-      type: String,
-      trim: true,
-    },
-    customerStateCode: {
-      type: String,
-      trim: true,
-    },
-    customerGSTIN: {
-      type: String,
-      trim: true,
-    },
-    goldWeight18K: {
-      type: Number,
-      default: 0,
-    },
-    goldWeight14K: {
-      type: Number,
-      default: 0,
-    },
-    goldWeight10K: {
-      type: Number,
-      default: 0,
-    },
-    goldWeight9K: {
-      type: Number,
-      default: 0,
-    },
-    labGrownDiamondWeight: {
-      type: Number,
-      default: 0,
-    },
-    naturalDiamondWeight: {
-      type: Number,
-      default: 0,
-    },
-    preciousStoneWeight: {
-      type: Number,
-      default: 0,
-    },
-    semiPreciousStoneWeight: {
-      type: Number,
-      default: 0,
-    },
-    pearlWeight: {
-      type: Number,
-      default: 0,
-    },
-    makingLabour: {
-      type: Number,
-      default: 0,
-    },
-    goldRate: {
-      type: Number,
-      default: 0,
-    },
-    hsnCode: {
-      type: String,
-      trim: true,
-    },
-    quantity: {
-      type: Number,
-      default: 1,
-    },
-    invoiceDate: {
-      type: Date,
-      default: null,
-    },
-    labGrownDiamondRate: {
-      type: Number,
-      default: 0,
-    },
-    naturalDiamondRate: {
-      type: Number,
-      default: 0,
-    },
-    preciousStoneRate: {
-      type: Number,
-      default: 0,
-    },
-    semiPreciousStoneRate: {
-      type: Number,
-      default: 0,
-    },
-    pearlRate: {
-      type: Number,
-      default: 0,
-    },
-    grossWeight: {
-      type: Number,
-      default: 0,
-    },
-    billRate: {
-      type: Number,
-      default: 0,
-    },
-    billAfterTaxRate: {
-      type: Number,
-      default: 0,
-    },
-    labourRate: {
-      type: Number,
-      default: 0,
-    },
-    netGoldWt: {
-      type: Number,
-      default: 0,
-    },
-    element: {
-      type: String,
-    },
+    invoiceNumber: { type: Number },
+    modeOfTransport: { type: String, trim: true },
+    vechicleNumber: { type: String, trim: true },
+    placeOfSupply: { type: String, trim: true },
+    customerState: { type: String, trim: true },
+    customerStateCode: { type: String, trim: true },
+    customerGSTIN: { type: String, trim: true },
+    goldWeight18K: { type: Number, default: 0 },
+    goldWeight14K: { type: Number, default: 0 },
+    goldWeight10K: { type: Number, default: 0 },
+    goldWeight9K: { type: Number, default: 0 },
+    labGrownDiamondWeight: { type: Number, default: 0 },
+    naturalDiamondWeight: { type: Number, default: 0 },
+    preciousStoneWeight: { type: Number, default: 0 },
+    semiPreciousStoneWeight: { type: Number, default: 0 },
+    pearlWeight: { type: Number, default: 0 },
+    makingLabour: { type: Number, default: 0 },
+    goldRate: { type: Number, default: 0 },
+    hsnCode: { type: String, trim: true },
+    quantity: { type: Number, default: 1 },
+    invoiceDate: { type: Date, default: null },
+    labGrownDiamondRate: { type: Number, default: 0 },
+    naturalDiamondRate: { type: Number, default: 0 },
+    preciousStoneRate: { type: Number, default: 0 },
+    semiPreciousStoneRate: { type: Number, default: 0 },
+    pearlRate: { type: Number, default: 0 },
+    grossWeight: { type: Number, default: 0 },
+    billRate: { type: Number, default: 0 },
+    billAfterTaxRate: { type: Number, default: 0 },
+    labourRate: { type: Number, default: 0 },
+    netGoldWt: { type: Number, default: 0 },
+    element: { type: String },
   },
-  {
-    _id: false,
-  },
+  { _id: false },
 );
 
 const chitthiSchema = new mongoose.Schema({
-  orderDate: {
-    type: Date,
-    default: null,
-  },
-  deliveryDate: {
-    type: Date,
-    default: null,
-  },
-  quantity: {
-    type: Number,
-    default: 1,
-  },
-  grossWeight: {
-    type: Number,
-    default: 0,
-  },
-  closure: {
-    type: String,
-    trim: true,
-  },
-  remarks: {
-    type: String,
-    trim: true,
-  },
-  naturalDiamondWeight: {
-    type: Number,
-    default: 0,
-  },
-  labGrownDiamondWeight: {
-    type: Number,
-    default: 0,
-  },
-  preciousStoneWeight: {
-    type: Number,
-    default: 0,
-  },
-  semiPreciousStoneWeight: {
-    type: Number,
-    default: 0,
-  },
-  gemStoneWeight: {
-    type: Number,
-    default: 0,
-  },
-  pearlWeight: {
-    type: Number,
-    default: 0,
-  },
+  orderDate: { type: Date, default: null },
+  deliveryDate: { type: Date, default: null },
+  quantity: { type: Number, default: 1 },
+  grossWeight: { type: Number, default: 0 },
+  closure: { type: String, trim: true },
+  remarks: { type: String, trim: true },
+  naturalDiamondWeight: { type: Number, default: 0 },
+  labGrownDiamondWeight: { type: Number, default: 0 },
+  preciousStoneWeight: { type: Number, default: 0 },
+  semiPreciousStoneWeight: { type: Number, default: 0 },
+  gemStoneWeight: { type: Number, default: 0 },
+  pearlWeight: { type: Number, default: 0 },
 });
 
 const orderSchema = new mongoose.Schema(
@@ -254,100 +95,42 @@ const orderSchema = new mongoose.Schema(
     },
 
     customer: {
-      name: {
-        type: String,
-        required: true,
-        trim: true,
-      },
-
-      phone: {
-        type: String,
-        trim: true,
-        required: true,
-      },
-
-      alternatePhone: {
-        type: String,
-        trim: true,
-      },
-
-      panNumber: {
-        type: String,
-        trim: true,
-        uppercase: true,
-      },
-
-      deliveryAddress: {
-        type: String,
-        required: true,
-        trim: true,
-      },
-
-      state: {
-        type: String,
-        trim: true,
-      },
+      name: { type: String, required: true, trim: true },
+      phone: { type: String, trim: true, required: true },
+      alternatePhone: { type: String, trim: true },
+      panNumber: { type: String, trim: true, uppercase: true },
+      deliveryAddress: { type: String, required: true, trim: true },
+      state: { type: String, trim: true },
     },
 
     product: {
-      productName: {
-        type: String,
-        required: true,
-        trim: true,
-      },
-
-      length: {
-        type: String,
-        trim: true,
-      },
-
-      size: {
-        type: String,
-        trim: true,
-      },
-
+      productName: { type: String, required: true, trim: true },
+      length: { type: String, trim: true },
+      size: { type: String, trim: true },
       goldType: {
         type: String,
         enum: ["14K", "18K", "9K", "10K", ""],
       },
-
       diamondType: {
         type: String,
         enum: ["Natural", "Lab", ""],
       },
-
       goldColour: {
         type: String,
         enum: ["Yellow", "White", "RoseGold", ""],
       },
-
       gemStoneType: {
         type: String,
         enum: ["Lab", "Natural", ""],
       },
-
-      description: {
-        type: String,
-        trim: true,
-      },
+      description: { type: String, trim: true },
     },
 
-    assignedKarigar: {
-      type: String,
-      trim: true,
-      default: null,
-    },
+    assignedKarigar: { type: String, trim: true, default: null },
 
-    totalAmount: {
-      type: Number,
-      min: 0,
-    },
+    totalAmount: { type: Number, min: 0 },
 
-    advanceReceived: {
-      type: Number,
-      default: 0,
-      min: 0,
-    },
+    advanceReceived: { type: Number, default: 0, min: 0 },
 
     paymentStatus: {
       type: String,
@@ -355,15 +138,9 @@ const orderSchema = new mongoose.Schema(
       default: "Pending",
     },
 
-    expectedDeliveryDate: {
-      type: Date,
-      default: null,
-    },
+    expectedDeliveryDate: { type: Date, default: null },
 
-    actualDeliveryDate: {
-      type: Date,
-      default: null,
-    },
+    actualDeliveryDate: { type: Date, default: null },
 
     dueDate: {
       type: Date,
@@ -380,49 +157,31 @@ const orderSchema = new mongoose.Schema(
       dueDay: { type: Boolean, default: false },
     },
 
-    timeline: {
-      type: [stageSchema],
-      default: [],
-    },
+    timeline: { type: [stageSchema], default: [] },
 
-    invoice: {
-      type: [invoiceSchema],
-    },
+    invoice: { type: [invoiceSchema] },
 
-    additionalNotes: {
-      type: String,
-      trim: true,
-      default: "",
-    },
+    additionalNotes: { type: String, trim: true, default: "" },
 
-    completed: {
-      type: Boolean,
-      default: false,
-    },
+    completed: { type: Boolean, default: false },
 
-    labourBill: {
-      type: String,
-    },
+    labourBill: { type: String },
 
-    labourStatus: {
-      type: String,
-    },
+    labourStatus: { type: String },
 
-    misslaneous: {
-      type: Boolean,
-      default: false,
-    },
+    misslaneous: { type: Boolean, default: false },
 
-    labourCharged: {
-      type: Number,
-    },
-    challanNo: {
-      type: String,
-      trim: true,
-    },
-    chitthi: {
-      type: chitthiSchema,
-    },
+    // ---------- READY-MADE (sold from finished-goods stock) ----------
+    // true  -> raw material (gold / stones) is NOT deducted in Inventory Display
+    //          and the weight is deducted from the finished-goods inventory item
+    readyMade: { type: Boolean, default: false },
+
+    // _id of the finished-goods Inventory item (e.g. "18Kt Lab Grown Studded Jewelry")
+    stockInventoryId: { type: String, default: null },
+
+    labourCharged: { type: Number },
+    challanNo: { type: String, trim: true },
+    chitthi: { type: chitthiSchema },
   },
   {
     timestamps: true,
@@ -430,15 +189,6 @@ const orderSchema = new mongoose.Schema(
 );
 
 orderSchema.index({ "customer.phone": 1 });
-
-// orderSchema.pre("save", function (next) {
-//   if (this.isNew && !this.dueDate) {
-//     const due = new Date();
-//     due.setDate(due.getDate() + 13);
-//     this.dueDate = due;
-//   }
-//   next();
-// });
 
 const Order = mongoose.model("Order", orderSchema);
 
