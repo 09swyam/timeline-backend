@@ -128,7 +128,7 @@ const orderSchema = new mongoose.Schema(
 
     assignedKarigar: { type: String, trim: true, default: null },
 
-    totalAmount: { type: Number, min: 0 },
+    totalAmount: { type: Number},
 
     advanceReceived: { type: Number, default: 0, min: 0 },
 

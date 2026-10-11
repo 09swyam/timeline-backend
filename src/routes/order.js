@@ -209,7 +209,7 @@ orderRouter.patch("/order/:orderId", userAuth, async (req, res) => {
       data.advanceReceived !== undefined
         ? data.advanceReceived
         : order.advanceReceived;
-    if (totalAmount <= 0) {
+    if (totalAmount < 0) {
       throw new Error("Total amount must be greater than 0.");
     }
     if (advanceReceived < 0) {
