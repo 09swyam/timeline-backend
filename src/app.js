@@ -1,7 +1,9 @@
+const dotenv = require("dotenv");
+dotenv.config();
+
 require("./cron/reminderCron");
 const express = require("express");
 const cookieParser = require("cookie-parser");
-const dotenv = require("dotenv");
 const cors = require("cors");
 const connectDB = require("./config/connectDB");
 const authRouter = require("./routes/auth");
@@ -14,7 +16,6 @@ const chitthiRouter = require("./routes/chitthi");
 const notificationRouter = require("./routes/notification");
 const hsnRouter = require("./routes/hsn");
 
-dotenv.config();
 
 const app = express();
 

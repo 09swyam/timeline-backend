@@ -68,6 +68,10 @@ const chitthiSchema = new mongoose.Schema({
   semiPreciousStoneWeight: { type: Number, default: 0 },
   gemStoneWeight: { type: Number, default: 0 },
   pearlWeight: { type: Number, default: 0 },
+  images: {
+    type: [{ url: String, publicId: String }],
+    default: [],
+  },
 });
 
 const orderSchema = new mongoose.Schema(
