@@ -18,13 +18,13 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: true,
-      validate(value) {
-        if (!validator.isStrongPassword(value)) {
-          throw new Error(
-            "Password must be at least 8 characters long and contain at least one uppercase letter, one lowercase letter, one number, and one symbol",
-          );
-        }
-      },
+      // validate(value) {
+      //   if (!validator.isStrongPassword(value)) {
+      //     throw new Error(
+      //       "Password must be at least 8 characters long and contain at least one uppercase letter, one lowercase letter, one number, and one symbol",
+      //     );
+      //   }
+      // },
     },
     phone: {
       type: String,

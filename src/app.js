@@ -15,7 +15,7 @@ const inventoryRouter = require("./routes/inventory");
 const chitthiRouter = require("./routes/chitthi");
 const notificationRouter = require("./routes/notification");
 const hsnRouter = require("./routes/hsn");
-
+const adminRouter = require("./routes/admin");
 
 const app = express();
 
@@ -34,6 +34,8 @@ app.use(express.json());
 app.use(cookieParser());
 
 app.use('/', authRouter);
+
+app.use('/', adminRouter);
 
 app.use('/', profileRouter);
 
